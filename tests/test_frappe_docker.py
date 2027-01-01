@@ -140,9 +140,17 @@ def test_push_backup(
     compose.exec(*restic_args, "backend", "restic", "check", "--read-data")
 
 
-def test_https(frappe_site: str, compose: Compose):
-    compose("-f", "overrides/compose.https.yaml", "up", "-d")
-    check_url_content(url="https://127.0.0.1", callback=index_cb, site_name=frappe_site)
+def test_https(frappe_site: str, compose: Compose, monkeypatch: pytest.MonkeyPatch):
+    # Let Docker allocate a free loopback port; CI runners may already use 443.
+    monkeypatch.setenv("HTTPS_PUBLISH_PORT", "127.0.0.1:0")
+    https_override = ("-f", "overrides/compose.https.yaml")
+    compose(*https_override, "up", "-d")
+    port = int(
+        compose.output(*https_override, "port", "proxy", "443").rsplit(":", 1)[1]
+    )
+    check_url_content(
+        url=f"https://127.0.0.1:{port}", callback=index_cb, site_name=frappe_site
+    )
 
 
 @pytest.mark.usefixtures("erpnext_setup")

@@ -24,7 +24,7 @@ class Compose:
             env_file,
         )
 
-    def __call__(self, *cmd: str) -> None:
+    def _args(self, *cmd: str) -> tuple[str, ...]:
         file_args = [
             "-f",
             "compose.yaml",
@@ -38,8 +38,13 @@ class Compose:
         if CI:
             file_args += ("-f", "tests/compose.ci.yaml")
 
-        args = self.base_cmd + tuple(file_args) + cmd
-        subprocess.check_call(args)
+        return self.base_cmd + tuple(file_args) + cmd
+
+    def __call__(self, *cmd: str) -> None:
+        subprocess.check_call(self._args(*cmd))
+
+    def output(self, *cmd: str) -> str:
+        return subprocess.check_output(self._args(*cmd), text=True).strip()
 
     def exec(self, *cmd: str) -> None:
         if sys.stdout.isatty():
